@@ -3,6 +3,9 @@ dist/
 *.local
 .DS_Store
 
+# local Claude Code dev-server shortcuts, not part of the app
+.claude/
+
 # server sqlite
 server/*.db
 server/*.db-journal
