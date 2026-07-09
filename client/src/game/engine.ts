@@ -42,13 +42,24 @@ export interface ColumnTotal {
   isBust: boolean;
 }
 
+export interface ScoreMatch {
+  category: ScoreCategory;
+  points: number;
+}
+
+/**
+ * Value-only core of the ruleset (Ace = 1, faces = 10), independent of Card/suit.
+ * The live game and the solver both build on these so the two can never diverge
+ * on what counts as a bust or a score.
+ */
+
 /** Best total for a column, treating at most one Ace as 11 (blackjack soft-total rule). */
-export function columnTotal(cards: Card[]): ColumnTotal {
+export function valuesTotal(values: number[]): ColumnTotal {
   let hard = 0;
   let hasAce = false;
-  for (const card of cards) {
-    if (card.rank === "A") hasAce = true;
-    hard += rankValue(card.rank);
+  for (const v of values) {
+    if (v === 1) hasAce = true;
+    hard += v;
   }
   if (hard > 21) {
     return { total: hard, isSoft: false, isBust: true };
@@ -57,6 +68,38 @@ export function columnTotal(cards: Card[]): ColumnTotal {
     return { total: hard + 10, isSoft: true, isBust: false };
   }
   return { total: hard, isSoft: false, isBust: false };
+}
+
+/** Every scoring category the column currently satisfies; caller picks the max. */
+export function matchingScoreCategoriesForValues(values: number[], total: number): ScoreMatch[] {
+  const matches: ScoreMatch[] = [];
+  const isThreeSevens = values.length === 3 && values.every((v) => v === 7);
+  if (isThreeSevens) matches.push({ category: "threeSevens", points: SCORE_TABLE.threeSevens });
+  if (values.length === 5 && total === 21) {
+    matches.push({ category: "fiveCardTwentyOne", points: SCORE_TABLE.fiveCardTwentyOne });
+  }
+  if (values.length === 5 && total <= 21) {
+    matches.push({ category: "fiveCard", points: SCORE_TABLE.fiveCard });
+  }
+  if (total === 21 && values.length < 5) {
+    matches.push({ category: "twentyOne", points: SCORE_TABLE.twentyOne });
+  }
+  return matches;
+}
+
+export function bestScoreMatchForValues(values: number[], total: number): ScoreMatch | null {
+  const matches = matchingScoreCategoriesForValues(values, total);
+  if (matches.length === 0) return null;
+  return matches.reduce((best, m) => (m.points > best.points ? m : best));
+}
+
+function cardValues(cards: Card[]): number[] {
+  return cards.map((c) => rankValue(c.rank));
+}
+
+/** Best total for a column, treating at most one Ace as 11 (blackjack soft-total rule). */
+export function columnTotal(cards: Card[]): ColumnTotal {
+  return valuesTotal(cardValues(cards));
 }
 
 /** Column total label, e.g. "1/11" when a single Ace can still count as 11. */
@@ -69,32 +112,13 @@ export function describeTotal(cards: Card[]): string {
   return String(hard);
 }
 
-interface ScoreMatch {
-  category: ScoreCategory;
-  points: number;
-}
-
 /** Every scoring category the column currently satisfies; caller picks the max. */
 export function matchingScoreCategories(cards: Card[], total: number): ScoreMatch[] {
-  const matches: ScoreMatch[] = [];
-  const isThreeSevens = cards.length === 3 && cards.every((c) => c.rank === "7");
-  if (isThreeSevens) matches.push({ category: "threeSevens", points: SCORE_TABLE.threeSevens });
-  if (cards.length === 5 && total === 21) {
-    matches.push({ category: "fiveCardTwentyOne", points: SCORE_TABLE.fiveCardTwentyOne });
-  }
-  if (cards.length === 5 && total <= 21) {
-    matches.push({ category: "fiveCard", points: SCORE_TABLE.fiveCard });
-  }
-  if (total === 21 && cards.length < 5) {
-    matches.push({ category: "twentyOne", points: SCORE_TABLE.twentyOne });
-  }
-  return matches;
+  return matchingScoreCategoriesForValues(cardValues(cards), total);
 }
 
 export function bestScoreMatch(cards: Card[], total: number): ScoreMatch | null {
-  const matches = matchingScoreCategories(cards, total);
-  if (matches.length === 0) return null;
-  return matches.reduce((best, m) => (m.points > best.points ? m : best));
+  return bestScoreMatchForValues(cardValues(cards), total);
 }
 
 export function createInitialState(rng: () => number = Math.random): GameState {

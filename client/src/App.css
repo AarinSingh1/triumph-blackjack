@@ -156,6 +156,44 @@
   color: var(--text-dim);
 }
 
+/* ---------- hint panel ---------- */
+
+.hint-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+}
+
+.hint-panel__btn {
+  padding: 0.4rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.hint-panel__btn:not(:disabled):hover {
+  background: rgba(242, 193, 78, 0.1);
+}
+
+.hint-panel__result {
+  text-align: center;
+}
+
+.hint-panel__action {
+  font-weight: 700;
+  color: var(--success);
+}
+
+.hint-panel__meta {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
 /* ---------- board ---------- */
 
 .board {
@@ -187,6 +225,16 @@
 .column--drag-over {
   background: rgba(242, 193, 78, 0.12);
   border-color: var(--accent);
+}
+
+.column--recommended-place {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(242, 193, 78, 0.35);
+}
+
+.column--recommended-stay .column__stay-btn {
+  border-color: var(--success);
+  color: var(--success);
 }
 
 .column__total {

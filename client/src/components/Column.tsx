@@ -10,15 +10,35 @@ interface ColumnProps {
   canStay: boolean;
   onPlace: (index: number) => void;
   onStay: (index: number) => void;
+  isRecommendedPlace?: boolean;
+  isRecommendedStay?: boolean;
 }
 
-export function Column({ index, cards, canPlace, canStay, onPlace, onStay }: ColumnProps) {
+export function Column({
+  index,
+  cards,
+  canPlace,
+  canStay,
+  onPlace,
+  onStay,
+  isRecommendedPlace = false,
+  isRecommendedStay = false,
+}: ColumnProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const { isBust } = columnTotal(cards);
 
+  const classNames = [
+    "column",
+    isDragOver && "column--drag-over",
+    isRecommendedPlace && "column--recommended-place",
+    isRecommendedStay && "column--recommended-stay",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <div
-      className={`column${isDragOver ? " column--drag-over" : ""}`}
+      className={classNames}
       onDragOver={(e) => {
         if (!canPlace) return;
         e.preventDefault();

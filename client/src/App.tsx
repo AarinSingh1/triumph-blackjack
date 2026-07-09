@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
 import { Column } from "./components/Column";
 import { GameOverModal } from "./components/GameOverModal";
+import { HintPanel } from "./components/HintPanel";
 import { Hud } from "./components/Hud";
 import { PlayingCard } from "./components/PlayingCard";
 import { useGame } from "./hooks/useGame";
+import { useSolver } from "./hooks/useSolver";
+import { activeCardValue, toSolverState } from "./solver/adapter";
 import "./App.css";
 
 const MAX_BUSTS = 3;
 
 function App() {
   const { state, start, place, stay, restart } = useGame();
+  const { hint, requestHint, clearHint } = useSolver();
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -19,6 +23,12 @@ function App() {
       return () => window.clearTimeout(timer);
     }
   }, [state.lastEvent]);
+
+  // Any change to the active card (or the board it's being placed on) makes
+  // a previous recommendation stale.
+  useEffect(() => {
+    clearHint();
+  }, [state.activeCard?.id, clearHint]);
 
   if (state.status === "idle") {
     return (
@@ -34,6 +44,22 @@ function App() {
       </div>
     );
   }
+
+  const handleRequestHint = () => {
+    const solverState = toSolverState(state);
+    const cardValue = activeCardValue(state);
+    if (!solverState || cardValue === null) return;
+    requestHint(solverState, cardValue);
+  };
+
+  const recommendation = hint.status === "ready" ? hint.result?.action : null;
+  const recommendedPlaceColumn =
+    recommendation?.kind === "place"
+      ? recommendation.column
+      : recommendation?.kind === "stayThenPlace"
+        ? recommendation.placeColumn
+        : null;
+  const recommendedStayColumn = recommendation?.kind === "stayThenPlace" ? recommendation.stayColumn : null;
 
   return (
     <div className="app">
@@ -57,6 +83,8 @@ function App() {
         )}
       </div>
 
+      <HintPanel hint={hint} disabled={state.status !== "playing" || !state.activeCard} onRequestHint={handleRequestHint} />
+
       <div className="board">
         {state.columns.map((cards, i) => (
           <Column
@@ -67,6 +95,8 @@ function App() {
             canStay={state.status === "playing" && state.staysLeft > 0}
             onPlace={place}
             onStay={stay}
+            isRecommendedPlace={recommendedPlaceColumn === i}
+            isRecommendedStay={recommendedStayColumn === i}
           />
         ))}
       </div>

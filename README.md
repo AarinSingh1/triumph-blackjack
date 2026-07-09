@@ -5,7 +5,8 @@ into four columns, chase scoring thresholds before you go over 21, and race a
 3-minute clock. Three busts and the run is over.
 
 Full-stack rebuild of the game: React/TypeScript client, Express/TypeScript
-API, SQLite-backed leaderboard.
+API with a SQLite-backed leaderboard, and an in-browser expectimax solver
+that can recommend the optimal move on demand.
 
 ## Rules
 
@@ -40,9 +41,10 @@ API, SQLite-backed leaderboard.
   wrapping that reducer.
 - **`server/`** — Express + TypeScript, backed by `better-sqlite3`. Exposes a
   small REST API for the leaderboard.
-- **Tests** — Vitest covers the engine: card totals, soft aces, every
-  scoring category (including the overlapping-condition tie-break), busts,
-  the stay mechanic, streak bonuses, and all three ending conditions.
+- **Tests** — Vitest covers the engine (card totals, soft aces, every
+  scoring category and its tie-breaks, busts, the stay mechanic, streak
+  bonuses, all three ending conditions) and the solver (action generation,
+  applying moves, the heuristic, and end-to-end search decisions).
 
 ## Architecture notes
 
@@ -51,6 +53,61 @@ The game engine is written as pure functions (`placeCard`, `stayColumn`,
 classes, no mutation, no framework dependency. That keeps the rules
 testable in isolation and makes the React layer a thin rendering shell over
 a `useReducer` hook (`client/src/hooks/useGame.ts`).
+
+## Move recommender ("Get hint")
+
+An earlier prototype of this game (`Triumph_6_1.py`, not in this repo) used
+an expectimax solver with iterative deepening to recommend moves —
+described in its own docstring as a "Stockfish-style recommender that
+returns the best move found so far and keeps improving with depth until the
+time budget is exhausted." `client/src/solver/` is a from-scratch TypeScript
+port of that idea, built on the exact same scoring primitives the live game
+uses (`valuesTotal`, `bestScoreMatchForValues` in `engine.ts`), so the
+advisor can never recommend a move based on a different understanding of
+the rules than the game itself enforces.
+
+**Why not just solve the whole game up front?** The rules doc's own
+`build_policy.py` prototype tried to precompute an exact policy for every
+reachable state via dynamic programming — its own comments estimate tens of
+millions of states, and it doesn't model the 3-minute clock at all. That's
+a lot of offline compute for a table that goes stale the moment a rule
+changes. Instead, `solve()` runs **online**, per turn:
+
+- **State compression** — columns are tracked as raw card values (not
+  `Card` objects; suits never affect scoring) and the deck as counts per
+  value (1–10) rather than an ordered list, since only *how many* of each
+  value remain determines probabilities. This cuts the branching factor per
+  draw from up to 52 to at most 10.
+- **Expectimax, not minimax** — the next card is chance, not an adversary,
+  so each ply alternates a maximizing "pick the best action" node with a
+  chance node weighted by `remaining count / total remaining` for each
+  possible next card value.
+- **Iterative deepening with a time budget** (`search.ts`) — starts at a
+  1-card lookahead and deepens until a deadline (default 400ms) is hit,
+  always returning the best move found at the deepest *completed* depth.
+  This is an anytime algorithm: it degrades gracefully under time pressure
+  instead of failing outright.
+- **A heuristic cutoff** (`heuristic.ts`) at the depth limit, scoring a
+  state by progress toward 21 and the 5-card bonus, how many remaining deck
+  values would bust each column, and the resources still in hand (busts
+  left, stays left, active streak).
+- **Transposition memoization** — the four columns are functionally
+  interchangeable, so the search key sorts them before hashing; two
+  branches that reach the same set of column totals through different
+  column *labels* share one cached value instead of being recomputed.
+- **Runs in a Web Worker** (`solver.worker.ts`) — a few hundred milliseconds
+  of search would otherwise stall card animations and input, since it'd run
+  on the same thread as the UI. `useSolver.ts` posts the current state
+  across, tags each request with an id so a stale response from a
+  superseded request is ignored, and the main thread just renders whatever
+  comes back.
+
+Scope simplification: "stay" is only considered as an option at the search
+root, not at deeper plies — whether staying is worth it *right now* is
+decidable from known information, but whether it'll be worth it several
+unseen cards from now isn't worth the branching-factor cost to model. The
+original Python solver made the same call (never modeling two stays before
+a placement).
 
 ## API
 
@@ -82,7 +139,10 @@ npm test
 ## What was intentionally not done
 
 - No accounts/auth — leaderboard entries are just a name + score.
-- No AI move recommender. An earlier prototype explored an expectimax/DP
-  solver for optimal play; this rebuild focuses on the playable game itself.
+- No auto-play. The solver is strictly an advisor (`Get hint`) — it never
+  makes moves on the player's behalf.
+- The solver doesn't model the 3-minute clock (neither did the original
+  Python prototype); it optimizes expected points assuming the game runs to
+  a bust-out or an empty deck.
 - No persistence beyond SQLite (fine for a portfolio deploy; would move to
   Postgres for anything with concurrent writers).
