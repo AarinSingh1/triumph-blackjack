@@ -1,0 +1,383 @@
+.start-screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.start-screen h1 {
+  font-size: 3rem;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin: 0;
+}
+
+.start-screen p {
+  max-width: 32rem;
+  color: var(--text-dim);
+}
+
+.start-btn {
+  margin-top: 1rem;
+  padding: 0.9rem 2.2rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #23180a;
+}
+
+.start-btn:hover {
+  filter: brightness(1.08);
+}
+
+.app {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem 1rem 2.5rem;
+  position: relative;
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  width: 100%;
+  max-width: 40rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0.75rem 1.25rem;
+}
+
+.hud__timer {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.hud__timer[data-low-time="true"] {
+  color: var(--danger);
+}
+
+.hud__score {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.hud__busts {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.bust-dot {
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  border: 2px solid var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--danger);
+}
+
+.bust-dot--used {
+  border-color: var(--danger);
+  background: rgba(224, 85, 79, 0.15);
+}
+
+.hud__deck,
+.hud__stays {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.hud__streak {
+  font-weight: 700;
+  color: var(--success);
+}
+
+/* ---------- toast ---------- */
+
+.toast {
+  position: fixed;
+  top: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: #23180a;
+  font-weight: 700;
+  padding: 0.6rem 1.4rem;
+  border-radius: 999px;
+  animation: toast-pop 1.4s ease forwards;
+  z-index: 20;
+}
+
+@keyframes toast-pop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-0.5rem);
+  }
+  15% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- active card ---------- */
+
+.active-card-tray {
+  min-height: 7rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.active-card-tray__empty {
+  color: var(--text-dim);
+}
+
+/* ---------- board ---------- */
+
+.board {
+  width: 100%;
+  max-width: 40rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+}
+
+.column {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 12rem;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.column:hover {
+  border-color: var(--accent);
+}
+
+.column--drag-over {
+  background: rgba(242, 193, 78, 0.12);
+  border-color: var(--accent);
+}
+
+.column__total {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-height: 1.3rem;
+}
+
+.column__total[data-bust="true"] {
+  color: var(--danger);
+}
+
+.column__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  align-items: center;
+  flex: 1;
+}
+
+.column__placeholder {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.column__stay-btn {
+  width: 100%;
+  padding: 0.3rem;
+  font-size: 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.column__stay-btn:not(:disabled):hover {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+
+/* ---------- playing card ---------- */
+
+.playing-card {
+  background: #fdfaf3;
+  color: #1a1a1a;
+  border-radius: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  user-select: none;
+}
+
+.playing-card--sm {
+  width: 2.4rem;
+  height: 3.2rem;
+  font-size: 0.85rem;
+}
+
+.playing-card--lg {
+  width: 4.5rem;
+  height: 6rem;
+  font-size: 1.4rem;
+  cursor: grab;
+}
+
+.playing-card--red {
+  color: #b3261e;
+}
+
+.playing-card__suit {
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+/* ---------- game over modal ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 15, 11, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+  padding: 1rem;
+}
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 1.75rem;
+  width: 100%;
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.modal__reason {
+  color: var(--text-dim);
+  margin: 0;
+}
+
+.modal__score {
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin: 0;
+}
+
+.modal__form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.modal__form input {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.modal__form button {
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  border: none;
+  background: var(--accent);
+  color: #23180a;
+  font-weight: 600;
+}
+
+.modal__saved {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.modal__error {
+  color: var(--danger);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.leaderboard {
+  list-style: decimal;
+  margin: 0;
+  padding: 0 0 0 1.5rem;
+  text-align: left;
+  max-height: 10rem;
+  overflow-y: auto;
+}
+
+.leaderboard li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.15rem 0;
+  color: var(--text-dim);
+}
+
+.modal__restart {
+  margin-top: 0.5rem;
+  padding: 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.modal__restart:hover {
+  background: rgba(242, 193, 78, 0.1);
+}
+
+@media (max-width: 30rem) {
+  .board {
+    gap: 0.4rem;
+  }
+
+  .playing-card--sm {
+    width: 2rem;
+    height: 2.7rem;
+    font-size: 0.7rem;
+  }
+}

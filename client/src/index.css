@@ -1,0 +1,40 @@
+:root {
+  color-scheme: dark;
+  font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+  --bg: #0b2e23;
+  --bg-alt: #0f3a2c;
+  --surface: #123c2e;
+  --border: #1f5b45;
+  --text: #eef7f1;
+  --text-dim: #9fc3b2;
+  --accent: #f2c14e;
+  --accent-2: #e0704f;
+  --danger: #e0554f;
+  --success: #6fd08c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: radial-gradient(circle at top, var(--bg-alt), var(--bg) 70%);
+  color: var(--text);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

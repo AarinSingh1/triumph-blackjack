@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.local
+.DS_Store
+
+# server sqlite
+server/*.db
+server/*.db-journal
+server/*.db-wal
+server/*.db-shm
+
+# client
+client/dist/
